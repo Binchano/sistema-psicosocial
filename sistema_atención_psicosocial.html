@@ -1,0 +1,1516 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Atención Psicosocial Multi-Establecimientos</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <!-- Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+    <style>
+        /* Reset y estilos base */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f7f9;
+            color: #333;
+            line-height: 1.6;
+            padding: 10px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        /* Header */
+        header {
+            background: linear-gradient(135deg, #4a6fa5 0%, #3a5a80 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+        
+        h1 {
+            font-size: 1.8rem;
+            margin-bottom: 10px;
+        }
+        
+        .auth-section {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        /* Selector de establecimientos */
+        .establecimiento-selector {
+            background: rgba(255,255,255,0.2);
+            padding: 15px;
+            border-radius: 8px;
+        }
+        
+        .establecimiento-selector label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+        
+        .establecimiento-selector select {
+            width: 100%;
+            padding: 10px;
+            border-radius: 5px;
+            border: none;
+            font-size: 16px;
+        }
+        
+        /* Login */
+        #login-section {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            max-width: 400px;
+            margin: 50px auto;
+        }
+        
+        #login-section h2 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #4a6fa5;
+        }
+        
+        /* Contenido principal */
+        #app-content {
+            display: none;
+        }
+        
+        .data-management {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        /* Pestañas */
+        .tabs {
+            display: flex;
+            background: white;
+            border-radius: 10px 10px 0 0;
+            overflow: hidden;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        .tab-button {
+            flex: 1;
+            padding: 15px;
+            background: #e9ecef;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+        
+        .tab-button.active {
+            background: #4a6fa5;
+            color: white;
+        }
+        
+        .tab-content {
+            display: none;
+            background: white;
+            padding: 20px;
+            border-radius: 0 0 10px 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        
+        #plan-tab {
+            display: block;
+        }
+        
+        /* Formularios */
+        .form-section {
+            margin-bottom: 30px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        
+        input, textarea, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+        
+        textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+        
+        /* Botones */
+        button {
+            background: #4a6fa5;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background 0.3s;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        
+        button:hover {
+            background: #3a5a80;
+        }
+        
+        button.secondary {
+            background: #6c757d;
+        }
+        
+        button.secondary:hover {
+            background: #5a6268;
+        }
+        
+        button.success {
+            background: #28a745;
+        }
+        
+        button.success:hover {
+            background: #218838;
+        }
+        
+        button.warning {
+            background: #ffc107;
+            color: #212529;
+        }
+        
+        button.warning:hover {
+            background: #e0a800;
+        }
+        
+        /* Listas */
+        .record-list {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .record-item {
+            padding: 20px;
+            border-bottom: 1px solid #eee;
+            position: relative;
+        }
+        
+        .record-item:last-child {
+            border-bottom: none;
+        }
+        
+        .record-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .record-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+        
+        /* Tablas */
+        .action-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 15px;
+        }
+        
+        .action-table th, .action-table td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        
+        .action-table th {
+            background-color: #f2f2f2;
+        }
+        
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .modal-content {
+            background-color: white;
+            padding: 20px;
+            border-radius: 10px;
+            width: 100%;
+            max-width: 500px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .close {
+            font-size: 24px;
+            cursor: pointer;
+        }
+        
+        /* Estados de conexión */
+        .sync-status {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        
+        .sync-online {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        
+        .sync-offline {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            body {
+                padding: 5px;
+            }
+            
+            .header-top {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .auth-section {
+                margin-top: 10px;
+                width: 100%;
+                justify-content: space-between;
+            }
+            
+            h1 {
+                font-size: 1.5rem;
+            }
+            
+            .tabs {
+                flex-direction: column;
+            }
+            
+            .record-header {
+                flex-direction: column;
+            }
+            
+            .record-actions {
+                width: 100%;
+                justify-content: space-between;
+            }
+            
+            .record-actions button {
+                flex: 1;
+                margin: 2px;
+            }
+            
+            .action-table {
+                display: block;
+                overflow-x: auto;
+            }
+            
+            button {
+                width: 100%;
+                margin-right: 0;
+            }
+        }
+        
+        /* Checkboxes */
+        .checkbox-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-top: 10px;
+        }
+        
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        /* Mensajes */
+        .message {
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            display: none;
+        }
+        
+        .message.error {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        
+        .message.success {
+            background-color: #d4edda;
+            color: #155724;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-top">
+                <h1>Sistema de Atención Psicosocial Multi-Establecimientos</h1>
+                <div class="auth-section">
+                    <span id="user-email"></span>
+                    <button id="logout-btn" style="display:none;">Cerrar Sesión</button>
+                    <div id="sync-status" class="sync-status sync-offline">Sin conexión</div>
+                </div>
+            </div>
+            
+            <div class="establecimiento-selector" id="establecimiento-section" style="display:none;">
+                <label for="establecimiento">Seleccionar Establecimiento Educativo:</label>
+                <select id="establecimiento">
+                    <option value="">Cargando establecimientos...</option>
+                </select>
+            </div>
+        </header>
+        
+        <!-- Sección de Login -->
+        <div id="login-section">
+            <h2>Acceso al Sistema</h2>
+            <div id="login-message" class="message"></div>
+            <div class="form-group">
+                <label for="email">Correo Electrónico:</label>
+                <input type="email" id="email" required>
+            </div>
+            <div class="form-group">
+                <label for="password">Contraseña:</label>
+                <input type="password" id="password" required>
+            </div>
+            <button id="login-btn">Iniciar Sesión</button>
+            <button id="register-btn" class="secondary">Crear Cuenta</button>
+            <div style="text-align: center; margin-top: 15px;">
+                <a href="#" onclick="openModal('forgot-password-modal')" style="color: #4a6fa5;">¿Olvidaste tu contraseña?</a>
+            </div>
+        </div>
+        
+        <!-- Contenido Principal de la Aplicación -->
+        <div id="app-content">
+            <div class="data-management">
+                <h3>Gestión de Datos</h3>
+                <button onclick="exportData()" class="warning">Exportar Datos</button>
+                <button onclick="importData()" class="warning">Importar Datos</button>
+                <button onclick="openModal('change-password-modal')" class="secondary">Cambiar Contraseña</button>
+                <button onclick="openModal('manage-establecimientos-modal')" class="success">Gestionar Establecimientos</button>
+                <input type="file" id="import-file" style="display:none" accept=".json">
+            </div>
+            
+            <!-- Pestañas de Navegación -->
+            <div class="tabs">
+                <button class="tab-button active" onclick="showTab('plan')">Plan de Atención</button>
+                <button class="tab-button" onclick="showTab('seguimiento')">Registro de Seguimiento</button>
+                <button class="tab-button" onclick="showTab('historial')">Historial</button>
+            </div>
+            
+            <!-- Pestaña: Plan de Atención -->
+            <div id="plan-tab" class="tab-content">
+                <div class="form-section">
+                    <h2 id="plan-form-title">Crear Plan de Atención Psicosocial</h2>
+                    <form id="plan-form">
+                        <input type="hidden" id="plan-id">
+                        
+                        <div class="form-group">
+                            <label for="estudiante">Nombre de estudiante a atender:</label>
+                            <input type="text" id="estudiante" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="grado">Grado/curso:</label>
+                            <input type="text" id="grado" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="jornada">Jornada:</label>
+                            <input type="text" id="jornada" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="docente">Nombre docente tutor/a:</label>
+                            <input type="text" id="docente" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="fecha-elaboracion">Fecha de elaboración del plan:</label>
+                            <input type="date" id="fecha-elaboracion" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="diagnostico">Resumen del diagnóstico situacional:</label>
+                            <textarea id="diagnostico" required></textarea>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Tipo o tipos de intervención psicosocial a realizar:</label>
+                            <div class="checkbox-group">
+                                <div class="checkbox-item">
+                                    <input type="checkbox" id="interv-individual" name="intervencion" value="individual">
+                                    <label for="interv-individual">Individual</label>
+                                </div>
+                                <div class="checkbox-item">
+                                    <input type="checkbox" id="interv-familia" name="intervencion" value="familia">
+                                    <label for="interv-familia">Familia</label>
+                                </div>
+                                <div class="checkbox-item">
+                                    <input type="checkbox" id="interv-grupal" name="intervencion" value="grupal">
+                                    <label for="interv-grupal">Grupal</label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Acciones para implementar para la atención psicosocial:</label>
+                            <div class="table-responsive">
+                                <table class="action-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Acciones para implementar</th>
+                                            <th>Profesional que ejecutará la acción</th>
+                                            <th>Tiempo en que se ejecutará la acción</th>
+                                            <th>Observaciones</th>
+                                            <th>Acciones</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="acciones-plan">
+                                        <tr>
+                                            <td><input type="text" name="accion"></td>
+                                            <td><input type="text" name="profesional"></td>
+                                            <td><input type="text" name="tiempo"></td>
+                                            <td><input type="text" name="observaciones"></td>
+                                            <td><button type="button" class="secondary" onclick="removeActionRow(this)">Eliminar</button></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <button type="button" class="secondary" onclick="addActionRow('acciones-plan')">Agregar acción</button>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="profesional-dece">Nombre profesional DECE:</label>
+                            <input type="text" id="profesional-dece" required>
+                        </div>
+                        
+                        <button type="submit" id="plan-submit-btn">Guardar Plan</button>
+                        <button type="button" id="plan-cancel-btn" class="secondary" style="display:none;">Cancelar</button>
+                    </form>
+                </div>
+                
+                <div class="record-list">
+                    <h2>Planes de Atención Existentes</h2>
+                    <div id="planes-lista">Cargando planes...</div>
+                </div>
+            </div>
+            
+            <!-- Pestaña: Registro de Seguimiento -->
+            <div id="seguimiento-tab" class="tab-content" style="display:none;">
+                <div class="form-section">
+                    <h2 id="seguimiento-form-title">Registro de Seguimiento</h2>
+                    <form id="seguimiento-form">
+                        <input type="hidden" id="seguimiento-id">
+                        
+                        <div class="form-group">
+                            <label for="seleccionar-paciente">Seleccionar Estudiante:</label>
+                            <select id="seleccionar-paciente" required>
+                                <option value="">Cargando estudiantes...</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Acciones implementadas para la atención psicosocial:</label>
+                            <div class="table-responsive">
+                                <table class="action-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Tipo de intervención realizada</th>
+                                            <th>Descripción de la atención</th>
+                                            <th>Profesional que realiza la atención</th>
+                                            <th>Fecha de atención</th>
+                                            <th>Observaciones</th>
+                                            <th>Acciones</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="acciones-seguimiento">
+                                        <tr>
+                                            <td>
+                                                <select name="tipo-intervencion">
+                                                    <option value="individual">Individual</option>
+                                                    <option value="familiar">Familiar</option>
+                                                    <option value="grupal">Grupal</option>
+                                                    <option value="crisis">En crisis</option>
+                                                </select>
+                                            </td>
+                                            <td><input type="text" name="descripcion"></td>
+                                            <td><input type="text" name="profesional"></td>
+                                            <td><input type="date" name="fecha-atencion"></td>
+                                            <td><input type="text" name="observaciones"></td>
+                                            <td><button type="button" class="secondary" onclick="removeActionRow(this)">Eliminar</button></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <button type="button" class="secondary" onclick="addActionRow('acciones-seguimiento')">Agregar acción</button>
+                        </div>
+                        
+                        <button type="submit" id="seguimiento-submit-btn">Guardar Seguimiento</button>
+                        <button type="button" id="seguimiento-cancel-btn" class="secondary" style="display:none;">Cancelar</button>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Pestaña: Historial -->
+            <div id="historial-tab" class="tab-content" style="display:none;">
+                <div class="form-section">
+                    <h2>Historial de Seguimientos por Estudiante</h2>
+                    <div class="form-group">
+                        <label for="filtro-paciente">Seleccionar Estudiante:</label>
+                        <select id="filtro-paciente">
+                            <option value="">Todos los estudiantes</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="record-list">
+                    <div id="historial-lista">Cargando historial...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para exportar -->
+    <div id="export-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Exportar a Word</h2>
+                <span class="close" onclick="closeModal('export-modal')">&times;</span>
+            </div>
+            <div id="export-content"></div>
+            <button onclick="exportToWord()" class="success">Descargar Documento</button>
+        </div>
+    </div>
+
+    <!-- Modal para recuperar contraseña -->
+    <div id="forgot-password-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Recuperar Contraseña</h2>
+                <span class="close" onclick="closeModal('forgot-password-modal')">&times;</span>
+            </div>
+            <div class="form-group">
+                <label for="email-recuperacion">Correo Electrónico:</label>
+                <input type="email" id="email-recuperacion">
+            </div>
+            <button onclick="enviarCorreoRecuperacion()" class="success">Enviar Enlace de Recuperación</button>
+            <p id="mensaje-recuperacion" style="margin-top: 15px; display: none;"></p>
+        </div>
+    </div>
+
+    <!-- Modal para cambiar contraseña -->
+    <div id="change-password-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Cambiar Contraseña</h2>
+                <span class="close" onclick="closeModal('change-password-modal')">&times;</span>
+            </div>
+            <div class="form-group">
+                <label for="current-password">Contraseña Actual:</label>
+                <input type="password" id="current-password" required>
+            </div>
+            <div class="form-group">
+                <label for="new-password">Nueva Contraseña:</label>
+                <input type="password" id="new-password" required>
+            </div>
+            <div class="form-group">
+                <label for="confirm-password">Confirmar Nueva Contraseña:</label>
+                <input type="password" id="confirm-password" required>
+            </div>
+            <button onclick="cambiarContrasena()" class="success">Cambiar Contraseña</button>
+            <p id="mensaje-cambio-contrasena" style="margin-top: 15px; display: none;"></p>
+        </div>
+    </div>
+
+    <!-- Modal para gestionar establecimientos -->
+    <div id="manage-establecimientos-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Gestionar Establecimientos Educativos</h2>
+                <span class="close" onclick="closeModal('manage-establecimientos-modal')">&times;</span>
+            </div>
+            <div class="form-group">
+                <label for="nuevo-establecimiento">Agregar Nuevo Establecimiento:</label>
+                <input type="text" id="nuevo-establecimiento" placeholder="Nombre del establecimiento">
+            </div>
+            <button onclick="agregarEstablecimiento()" class="success">Agregar Establecimiento</button>
+            
+            <div style="margin-top: 20px;">
+                <h3>Establecimientos Existentes:</h3>
+                <div id="lista-establecimientos" style="margin-top: 10px;">
+                    Cargando establecimientos...
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =============================================
+        // CONFIGURACIÓN DE FIREBASE
+        // =============================================
+        
+        // REEMPLAZA ESTA CONFIGURACIÓN CON TUS DATOS DE FIREBASE
+        const firebaseConfig = {
+            apiKey: "AIzaSyDW3Nbw08OlK5AWgdM89hcLpKU1rIjq_6Q",
+            authDomain: "sistema-psicosocial.firebaseapp.com",
+            projectId: "sistema-psicosocial",
+            storageBucket: "sistema-psicosocial.firebasestorage.app",
+            messagingSenderId: "194606780186",
+            appId: "1:194606780186:web:a845ab93aba5fe99b826a3"
+        };
+        // Inicializar Firebase
+        try {
+            firebase.initializeApp(firebaseConfig);
+        } catch (error) {
+            console.error("Error inicializando Firebase:", error);
+            showLoginMessage("Error de configuración: " + error.message, "error");
+        }
+
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        // Configurar persistencia offline
+        db.enablePersistence().catch((err) => {
+            console.log("Persistencia no soportada: ", err);
+        });
+
+        // =============================================
+        // VARIABLES GLOBALES
+        // =============================================
+        let currentUser = null;
+        let establecimientoActual = null;
+        let establecimientos = [];
+        let planes = [];
+        let seguimientos = [];
+        let isEditingPlan = false;
+        let isEditingSeguimiento = false;
+
+        // =============================================
+        // DETECCIÓN DE CONEXIÓN
+        // =============================================
+        function updateConnectionStatus() {
+            const statusElement = document.getElementById('sync-status');
+            if (navigator.onLine) {
+                statusElement.textContent = 'En línea';
+                statusElement.className = 'sync-status sync-online';
+            } else {
+                statusElement.textContent = 'Sin conexión';
+                statusElement.className = 'sync-status sync-offline';
+            }
+        }
+
+        window.addEventListener('online', updateConnectionStatus);
+        window.addEventListener('offline', updateConnectionStatus);
+
+        // =============================================
+        // MANEJO DE LA INTERFAZ
+        // =============================================
+        function showLoginMessage(message, type) {
+            const messageElement = document.getElementById('login-message');
+            messageElement.textContent = message;
+            messageElement.className = `message ${type}`;
+            messageElement.style.display = 'block';
+        }
+
+        function showLoginScreen() {
+            document.getElementById('login-section').style.display = 'block';
+            document.getElementById('app-content').style.display = 'none';
+            document.getElementById('establecimiento-section').style.display = 'none';
+            document.getElementById('logout-btn').style.display = 'none';
+        }
+
+        function showAppScreen() {
+            document.getElementById('login-section').style.display = 'none';
+            document.getElementById('app-content').style.display = 'block';
+            document.getElementById('establecimiento-section').style.display = 'block';
+            document.getElementById('logout-btn').style.display = 'inline-block';
+        }
+
+        function showTab(tabName) {
+            // Ocultar todas las pestañas
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.style.display = 'none';
+            });
+            
+            // Remover clase active de todos los botones
+            document.querySelectorAll('.tab-button').forEach(button => {
+                button.classList.remove('active');
+            });
+            
+            // Mostrar pestaña seleccionada y activar botón
+            document.getElementById(`${tabName}-tab`).style.display = 'block';
+            event.target.classList.add('active');
+        }
+
+        function openModal(id) {
+            document.getElementById(id).style.display = 'flex';
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).style.display = 'none';
+        }
+
+        // Cerrar modal al hacer clic fuera
+        window.addEventListener('click', function(event) {
+            if (event.target.classList.contains('modal')) {
+                event.target.style.display = 'none';
+            }
+        });
+
+        // =============================================
+        // AUTENTICACIÓN
+        // =============================================
+        auth.onAuthStateChanged(async (user) => {
+            if (user) {
+                currentUser = user;
+                document.getElementById('user-email').textContent = user.email;
+                showAppScreen();
+                updateConnectionStatus();
+                
+                // Cargar datos del usuario
+                await loadEstablecimientos();
+            } else {
+                currentUser = null;
+                showLoginScreen();
+            }
+        });
+
+        document.getElementById('login-btn').addEventListener('click', async () => {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            
+            if (!email || !password) {
+                showLoginMessage('Por favor completa todos los campos', 'error');
+                return;
+            }
+
+            try {
+                await auth.signInWithEmailAndPassword(email, password);
+            } catch (error) {
+                showLoginMessage('Error al iniciar sesión: ' + error.message, 'error');
+            }
+        });
+
+        document.getElementById('register-btn').addEventListener('click', async () => {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            
+            if (!email || !password) {
+                showLoginMessage('Por favor completa todos los campos', 'error');
+                return;
+            }
+
+            try {
+                await auth.createUserWithEmailAndPassword(email, password);
+                showLoginMessage('Cuenta creada exitosamente. Ya puedes iniciar sesión.', 'success');
+            } catch (error) {
+                showLoginMessage('Error al crear cuenta: ' + error.message, 'error');
+            }
+        });
+
+        document.getElementById('logout-btn').addEventListener('click', () => {
+            auth.signOut();
+        });
+
+        // =============================================
+        // GESTIÓN DE ESTABLECIMIENTOS
+        // =============================================
+        async function loadEstablecimientos() {
+            if (!currentUser) return;
+
+            try {
+                const snapshot = await db.collection('users')
+                    .doc(currentUser.uid)
+                    .collection('establecimientos')
+                    .get();
+
+                establecimientos = [];
+                snapshot.forEach(doc => {
+                    establecimientos.push({
+                        id: doc.id,
+                        ...doc.data()
+                    });
+                });
+
+                // Si no hay establecimientos, crear algunos por defecto
+                if (establecimientos.length === 0) {
+                    const establecimientosPorDefecto = [
+                        { nombre: "Establecimiento Educativo 1" },
+                        { nombre: "Establecimiento Educativo 2" },
+                        { nombre: "Establecimiento Educativo 3" }
+                    ];
+
+                    for (const est of establecimientosPorDefecto) {
+                        const docRef = await db.collection('users')
+                            .doc(currentUser.uid)
+                            .collection('establecimientos')
+                            .add(est);
+                        
+                        establecimientos.push({
+                            id: docRef.id,
+                            ...est
+                        });
+                    }
+                }
+
+                // Actualizar selector de establecimientos
+                const selector = document.getElementById('establecimiento');
+                selector.innerHTML = '';
+                
+                establecimientos.forEach(est => {
+                    const option = document.createElement('option');
+                    option.value = est.id;
+                    option.textContent = est.nombre;
+                    selector.appendChild(option);
+                });
+
+                // Establecer el primer establecimiento como actual
+                if (establecimientos.length > 0) {
+                    establecimientoActual = establecimientos[0].id;
+                    selector.value = establecimientoActual;
+                    await loadDatosEstablecimiento();
+                }
+
+                // Configurar evento para cambiar establecimiento
+                selector.addEventListener('change', async function() {
+                    establecimientoActual = this.value;
+                    await loadDatosEstablecimiento();
+                });
+
+            } catch (error) {
+                console.error("Error cargando establecimientos:", error);
+            }
+        }
+
+        async function agregarEstablecimiento() {
+            const nombre = document.getElementById('nuevo-establecimiento').value.trim();
+            
+            if (!nombre) {
+                alert('Por favor ingresa un nombre para el establecimiento');
+                return;
+            }
+
+            try {
+                const docRef = await db.collection('users')
+                    .doc(currentUser.uid)
+                    .collection('establecimientos')
+                    .add({ nombre: nombre });
+                
+                establecimientos.push({
+                    id: docRef.id,
+                    nombre: nombre
+                });
+
+                // Actualizar la lista en el modal
+                actualizarListaEstablecimientos();
+                
+                // Actualizar el selector principal
+                await loadEstablecimientos();
+                
+                document.getElementById('nuevo-establecimiento').value = '';
+                alert('Establecimiento agregado correctamente');
+            } catch (error) {
+                console.error("Error agregando establecimiento:", error);
+                alert('Error al agregar establecimiento: ' + error.message);
+            }
+        }
+
+        async function eliminarEstablecimiento(id) {
+            if (!confirm('¿Estás seguro de que deseas eliminar este establecimiento? Se eliminarán todos los planes y seguimientos asociados.')) {
+                return;
+            }
+
+            try {
+                // Eliminar el establecimiento
+                await db.collection('users')
+                    .doc(currentUser.uid)
+                    .collection('establecimientos')
+                    .doc(id)
+                    .delete();
+
+                // Eliminar planes y seguimientos del establecimiento
+                const batch = db.batch();
+                
+                // Eliminar planes
+                const planesSnapshot = await db.collection('users')
+                    .doc(currentUser.uid)
+                    .collection('planes')
+                    .where('establecimientoId', '==', id)
+                    .get();
+                
+                planesSnapshot.forEach(doc => {
+                    batch.delete(doc.ref);
+                });
+
+                // Eliminar seguimientos
+                const seguimientosSnapshot = await db.collection('users')
+                    .doc(currentUser.uid)
+                    .collection('seguimientos')
+                    .where('establecimientoId', '==', id)
+                    .get();
+                
+                seguimientosSnapshot.forEach(doc => {
+                    batch.delete(doc.ref);
+                });
+
+                await batch.commit();
+
+                // Recargar establecimientos
+                await loadEstablecimientos();
+                alert('Establecimiento eliminado correctamente');
+            } catch (error) {
+                console.error("Error eliminando establecimiento:", error);
+                alert('Error al eliminar establecimiento: ' + error.message);
+            }
+        }
+
+        function actualizarListaEstablecimientos() {
+            const lista = document.getElementById('lista-establecimientos');
+            let html = '';
+            
+            establecimientos.forEach(est => {
+                html += `
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px; border-bottom: 1px solid #eee;">
+                        <span>${est.nombre}</span>
+                        <button onclick="eliminarEstablecimiento('${est.id}')" class="secondary">Eliminar</button>
+                    </div>
+                `;
+            });
+            
+            lista.innerHTML = html || '<p>No hay establecimientos registrados</p>';
+        }
+
+        // =============================================
+        // CARGA DE DATOS DEL ESTABLECIMIENTO ACTUAL
+        // =============================================
+        async function loadDatosEstablecimiento() {
+            if (!establecimientoActual) return;
+
+            try {
+                // Cargar planes del establecimiento actual
+                const planesSnapshot = await db.collection('users')
+                    .doc(currentUser.uid)
+                    .collection('planes')
+                    .where('establecimientoId', '==', establecimientoActual)
+                    .get();
+
+                planes = [];
+                planesSnapshot.forEach(doc => {
+                    planes.push({
+                        id: doc.id,
+                        ...doc.data()
+                    });
+                });
+
+                // Cargar seguimientos del establecimiento actual
+                const seguimientosSnapshot = await db.collection('users')
+                    .doc(currentUser.uid)
+                    .collection('seguimientos')
+                    .where('establecimientoId', '==', establecimientoActual)
+                    .get();
+
+                seguimientos = [];
+                seguimientosSnapshot.forEach(doc => {
+                    seguimientos.push({
+                        id: doc.id,
+                        ...doc.data()
+                    });
+                });
+
+                // Actualizar la interfaz
+                cargarPlanes();
+                actualizarListaPacientes();
+                cargarHistorial();
+
+            } catch (error) {
+                console.error("Error cargando datos del establecimiento:", error);
+            }
+        }
+
+        // =============================================
+        // FUNCIONES DE LA APLICACIÓN (PLANES, SEGUIMIENTOS, ETC.)
+        // =============================================
+        // (Estas funciones se mantienen similares al código anterior, pero adaptadas para múltiples establecimientos)
+        
+        // Agregar fila a las tablas de acciones
+        function addActionRow(tableId) {
+            const table = document.getElementById(tableId);
+            const newRow = document.createElement('tr');
+            
+            if (tableId === 'acciones-plan') {
+                newRow.innerHTML = `
+                    <td><input type="text" name="accion"></td>
+                    <td><input type="text" name="profesional"></td>
+                    <td><input type="text" name="tiempo"></td>
+                    <td><input type="text" name="observaciones"></td>
+                    <td><button type="button" class="secondary" onclick="removeActionRow(this)">Eliminar</button></td>
+                `;
+            } else if (tableId === 'acciones-seguimiento') {
+                newRow.innerHTML = `
+                    <td>
+                        <select name="tipo-intervencion">
+                            <option value="individual">Individual</option>
+                            <option value="familiar">Familiar</option>
+                            <option value="grupal">Grupal</option>
+                            <option value="crisis">En crisis</option>
+                        </select>
+                    </td>
+                    <td><input type="text" name="descripcion"></td>
+                    <td><input type="text" name="profesional"></td>
+                    <td><input type="date" name="fecha-atencion"></td>
+                    <td><input type="text" name="observaciones"></td>
+                    <td><button type="button" class="secondary" onclick="removeActionRow(this)">Eliminar</button></td>
+                `;
+            }
+            
+            table.appendChild(newRow);
+        }
+
+        // Eliminar fila de las tablas de acciones
+        function removeActionRow(button) {
+            const row = button.parentNode.parentNode;
+            row.parentNode.removeChild(row);
+        }
+
+        // Obtener datos de la tabla de acciones
+        function getTableData(tableId, fields) {
+            const table = document.getElementById(tableId);
+            const rows = table.getElementsByTagName('tr');
+            const data = [];
+            
+            for (let i = 0; i < rows.length; i++) {
+                const inputs = rows[i].querySelectorAll('input, select');
+                const rowData = {};
+                
+                for (let j = 0; j < inputs.length; j++) {
+                    const fieldName = inputs[j].getAttribute('name');
+                    if (fields.includes(fieldName)) {
+                        rowData[fieldName] = inputs[j].value;
+                    }
+                }
+                
+                // Solo agregar filas que tengan al menos un campo completado
+                if (Object.values(rowData).some(value => value !== '')) {
+                    data.push(rowData);
+                }
+            }
+            
+            return data;
+        }
+
+        // Guardar plan de atención
+        document.getElementById('plan-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            if (!currentUser || !establecimientoActual) {
+                alert('Debes seleccionar un establecimiento primero');
+                return;
+            }
+            
+            // Obtener tipos de intervención seleccionados
+            const intervenciones = [];
+            if (document.getElementById('interv-individual').checked) intervenciones.push('individual');
+            if (document.getElementById('interv-familia').checked) intervenciones.push('familia');
+            if (document.getElementById('interv-grupal').checked) intervenciones.push('grupal');
+            
+            // Obtener datos de la tabla de acciones
+            const acciones = getTableData('acciones-plan', ['accion', 'profesional', 'tiempo', 'observaciones']);
+            
+            const planId = document.getElementById('plan-id').value;
+            const plan = {
+                establecimientoId: establecimientoActual,
+                estudiante: document.getElementById('estudiante').value,
+                grado: document.getElementById('grado').value,
+                jornada: document.getElementById('jornada').value,
+                docente: document.getElementById('docente').value,
+                fechaElaboracion: document.getElementById('fecha-elaboracion').value,
+                diagnostico: document.getElementById('diagnostico').value,
+                intervenciones: intervenciones,
+                acciones: acciones,
+                profesionalDECE: document.getElementById('profesional-dece').value,
+                fechaCreacion: new Date().toISOString()
+            };
+            
+            try {
+                if (isEditingPlan) {
+                    // Actualizar plan existente
+                    await db.collection('users')
+                        .doc(currentUser.uid)
+                        .collection('planes')
+                        .doc(planId)
+                        .update(plan);
+                    
+                    isEditingPlan = false;
+                    document.getElementById('plan-form-title').textContent = 'Crear Plan de Atención Psicosocial';
+                    document.getElementById('plan-submit-btn').textContent = 'Guardar Plan';
+                    document.getElementById('plan-cancel-btn').style.display = 'none';
+                } else {
+                    // Nuevo plan
+                    await db.collection('users')
+                        .doc(currentUser.uid)
+                        .collection('planes')
+                        .add(plan);
+                }
+                
+                await loadDatosEstablecimiento();
+                
+                alert('Plan guardado correctamente');
+                this.reset();
+                document.getElementById('plan-id').value = '';
+                // Limpiar tabla de acciones
+                document.getElementById('acciones-plan').innerHTML = '';
+                addActionRow('acciones-plan');
+                
+            } catch (error) {
+                console.error("Error guardando plan:", error);
+                alert('Error al guardar el plan: ' + error.message);
+            }
+        });
+
+        // Cancelar edición de plan
+        document.getElementById('plan-cancel-btn').addEventListener('click', function() {
+            document.getElementById('plan-form').reset();
+            document.getElementById('plan-id').value = '';
+            document.getElementById('plan-form-title').textContent = 'Crear Plan de Atención Psicosocial';
+            document.getElementById('plan-submit-btn').textContent = 'Guardar Plan';
+            this.style.display = 'none';
+            isEditingPlan = false;
+        });
+
+        // Cargar lista de planes
+        function cargarPlanes() {
+            const lista = document.getElementById('planes-lista');
+            
+            if (planes.length === 0) {
+                lista.innerHTML = '<div class="record-item"><p>No hay planes registrados para este establecimiento</p></div>';
+                return;
+            }
+            
+            let html = '';
+            planes.forEach(plan => {
+                html += `
+                    <div class="record-item">
+                        <div class="record-header">
+                            <h3>${plan.estudiante}</h3>
+                            <span>${new Date(plan.fechaElaboracion).toLocaleDateString()}</span>
+                        </div>
+                        <p><strong>Grado:</strong> ${plan.grado}</p>
+                        <p><strong>Jornada:</strong> ${plan.jornada}</p>
+                        <div class="record-actions">
+                            <button onclick="editPlan('${plan.id}')" class="secondary">Editar</button>
+                            <button onclick="deletePlan('${plan.id}')" class="secondary">Eliminar</button>
+                            <button onclick="exportPlan('${plan.id}')" class="success">Exportar a Word</button>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            lista.innerHTML = html;
+        }
+
+        // Editar plan
+        async function editPlan(id) {
+            try {
+                const planDoc = await db.collection('users')
+                    .doc(currentUser.uid)
+                    .collection('planes')
+                    .doc(id)
+                    .get();
+                
+                if (planDoc.exists) {
+                    const plan = planDoc.data();
+                    
+                    document.getElementById('plan-id').value = id;
+                    document.getElementById('estudiante').value = plan.estudiante;
+                    document.getElementById('grado').value = plan.grado;
+                    document.getElementById('jornada').value = plan.jornada;
+                    document.getElementById('docente').value = plan.docente;
+                    document.getElementById('fecha-elaboracion').value = plan.fechaElaboracion;
+                    document.getElementById('diagnostico').value = plan.diagnostico;
+                    
+                    // Marcar checkboxes de intervenciones
+                    document.getElementById('interv-individual').checked = plan.intervenciones.includes('individual');
+                    document.getElementById('interv-familia').checked = plan.intervenciones.includes('familia');
+                    document.getElementById('interv-grupal').checked = plan.intervenciones.includes('grupal');
+                    
+                    // Llenar tabla de acciones
+                    document.getElementById('acciones-plan').innerHTML = '';
+                    if (plan.acciones && plan.acciones.length > 0) {
+                        plan.acciones.forEach(accion => {
+                            const newRow = document.createElement('tr');
+                            newRow.innerHTML = `
+                                <td><input type="text" name="accion" value="${accion.accion || ''}"></td>
+                                <td><input type="text" name="profesional" value="${accion.profesional || ''}"></td>
+                                <td><input type="text" name="tiempo" value="${accion.tiempo || ''}"></td>
+                                <td><input type="text" name="observaciones" value="${accion.observaciones || ''}"></td>
+                                <td><button type="button" class="secondary" onclick="removeActionRow(this)">Eliminar</button></td>
+                            `;
+                            document.getElementById('acciones-plan').appendChild(newRow);
+                        });
+                    } else {
+                        addActionRow('acciones-plan');
+                    }
+                    
+                    document.getElementById('profesional-dece').value = plan.profesionalDECE;
+                    
+                    document.getElementById('plan-form-title').textContent = 'Editar Plan de Atención';
+                    document.getElementById('plan-submit-btn').textContent = 'Actualizar Plan';
+                    document.getElementById('plan-cancel-btn').style.display = 'inline-block';
+                    
+                    isEditingPlan = true;
+                    
+                    // Scroll al formulario
+                    document.getElementById('plan-form').scrollIntoView({ behavior: 'smooth' });
+                }
+            } catch (error) {
+                console.error("Error editando plan:", error);
+                alert('Error al cargar el plan para editar: ' + error.message);
+            }
+        }
+
+        // Eliminar plan
+        async function deletePlan(id) {
+            if (confirm('¿Estás seguro de que deseas eliminar este plan? También se eliminarán todos sus seguimientos.')) {
+                try {
+                    // Eliminar el plan
+                    await db.collection('users')
+                        .doc(currentUser.uid)
+                        .collection('planes')
+                        .doc(id)
+                        .delete();
+                    
+                    // Eliminar seguimientos relacionados
+                    const seguimientosSnapshot = await db.collection('users')
+                        .doc(currentUser.uid)
+                        .collection('seguimientos')
+                        .where('pacienteId', '==', id)
+                        .get();
+                    
+                    const batch = db.batch();
+                    seguimientosSnapshot.forEach(doc => {
+                        batch.delete(doc.ref);
+                    });
+                    
+                    await batch.commit();
+                    
+                    await loadDatosEstablecimiento();
+                } catch (error) {
+                    console.error("Error eliminando plan:", error);
+                    alert('Error al eliminar el plan: ' + error.message);
+                }
+            }
+        }
+
+        // Actualizar lista de pacientes en los selects
+        function actualizarListaPacientes() {
+            const selectSeguimiento = document.getElementById('seleccionar-paciente');
+            const selectHistorial = document.getElementById('filtro-paciente');
+            
+            // Limpiar opciones excepto la primera
+            selectSeguimiento.innerHTML = '<option value="">Seleccionar estudiante</option>';
+            selectHistorial.innerHTML = '<option value="">Todos los estudiantes</option>';
+            
+            // Agregar pacientes
+            planes.forEach(plan => {
+                const option = document.createElement('option');
+                option.value = plan.id;
+                option.textContent = plan.estudiante;
+                
+                selectSeguimiento.appendChild(option.cloneNode(true));
+                selectHistorial.appendChild(option);
+            });
+        }
+
+        // Guardar registro de seguimiento
+        document.getElementById('seguimiento-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            if (!currentUser || !establecimientoActual) {
+                alert('Debes seleccionar un establecimiento primero');
+                return;
+            }
+            
+            const pacienteId = document.getElementById('seleccionar-paciente').value;
+            const paciente = planes.find(p => p.id === pacienteId);
+            const seguimientoId = document.getElementById('seguimiento-id').value;
+            
+            if (!paciente) {
+                alert('Por favor selecciona un estudiante válido');
+                return;
+            }
+            
+            // Obtener datos de la tabla de acciones
+            const acciones = getTableData('acciones-seguimiento', ['tipo-intervencion', 'descripcion', 'profesional', 'fecha-atencion', 'observaciones']);
+            
+            const seguimiento = {
+                establecimientoId: establecimientoActual,
+                pacienteId: pacienteId,
+                estudiante: paciente.estudiante,
+                acciones: acciones,
+                fechaRegistro: new Date().toISOString()
+            };
+            
+            try {
+                if (isEditingSeguimiento) {
+                    // Actualizar seguimiento existente
+                    await db.collection('users')
+                        .doc(currentUser.uid)
+                        .collection('seguimientos')
+                        .doc(seguimientoId)
+                        .update(seguimiento);
+                    
+                    isEditingSeguimiento = false;
+                    document.getElementById('seguimiento-form-title').textContent = 'Registro de Seguimiento';
+                    document.getElementById('seguimiento-submit-btn').textContent = 'Guardar Seguimiento';
+                    document.getElementById('seguimiento-cancel-btn').style.display = 'none';
+                } else {
+                    // Nuevo seguimiento
+                    await db.collection('users')
+                        .doc(currentUser.uid)
+                        .collection('seguimientos')
+                        .add(seguimiento);
+                }
+                
+                await loadDatosEstablecimiento();
+                
+                alert('Seguimiento guardado correctamente');
+                this.reset();
+                document.getElementById('seguimiento-id').value = '';
+                // Limpiar tabla de acciones
+                document.getElementById('acciones-seguimiento').innerHTML = '';
+                addActionRow('acciones-seguimiento');
+                
+            } catch (error) {
+                console.error("Error guardando seguimiento:", error);
+                alert('Error al guardar el seguimiento: ' + error.message);
+            }
+        });
+
+        // Cargar historial de seguimientos
+        function cargarHistorial() {
+            const lista = document.getElementById('historial-lista');
+            const pacienteId = document.getElementById('filtro-paciente').value;
+            
+            let seguimientosFiltrados = seguimientos;
+            if (pacienteId) {
+                seguimientosFiltrados = seguimientos.filter(s => s.pacienteId == pacienteId);
+            }
+            
+            if (seguimientosFiltrados.length === 0) {
+                lista.innerHTML = '<div class="record-item"><p>No hay seguimientos registrados para este establecimiento</p></div>';
+                return;
+            }
+            
+            let html = '';
+            seguimientosFiltrados.forEach(seg => {
+                html += `
+                    <div class="record-item">
+                        <div class="record-header">
+                            <h3>${seg.estudiante}</h3>
+                            <span>${new Date(seg.fechaRegistro).toLocaleDateString()}</span>
+                        </div>
+                        <p><strong>Acciones registradas:</strong> ${seg.acciones ? seg.acciones.length : 0}</p>
+                        <div class="record-actions">
+                            <button onclick="editSeguimiento('${seg.id}')" class="secondary">Editar</button>
+                            <button onclick="deleteSeguimiento('${seg.id}')" class="secondary">Eliminar</button>
+                            <button onclick="exportSeguimiento('${seg.id}')" class="success">Exportar a Word</button>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            lista.innerHTML = html;
+        }
+
+        // Configurar filtro de paciente en historial
+        document.getElementById('filtro-paciente').addEventListener('change', function() {
+            cargarHistorial();
+        });
+
+        // =============================================
+        // INICIALIZACIÓN
+        // =============================================
+        document.addEventListener('DOMContentLoaded', function() {
+            updateConnectionStatus();
+            
+            // Inicializar tablas de acciones
+            addActionRow('acciones-plan');
+            addActionRow('acciones-seguimiento');
+            
+            // Configurar el modal de gestión de establecimientos
+            document.getElementById('manage-establecimientos-modal').addEventListener('click', function() {
+                actualizarListaEstablecimientos();
+            });
+        });
+
+    </script>
+</body>
+</html>
